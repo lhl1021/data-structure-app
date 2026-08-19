@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>错题本 - 数据结构弱项定位系统</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="bootstrap-5.3.8-dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/common.css" rel="stylesheet">
+</head>
+<body>
+<div id="navSlot"></div>
+
+<div class="container my-4">
+  <div class="card">
+    <div class="card-header">
+      <i class="bi bi-journal-text"></i> 错题本
+      <a href="wrong-question.html" class="btn btn-sm btn-primary float-end"><i class="bi bi-plus"></i> 录入新错题</a>
+    </div>
+    <div class="card-body">
+      <!-- 筛选条件 -->
+      <form class="row g-2 mb-3" id="filterForm" onsubmit="return loadList(1)">
+        <div class="col-md-3">
+          <select class="form-select form-select-sm" id="fReason">
+            <option value="">全部原因</option>
+            <option value="concept">概念不清</option>
+            <option value="thinking">思路错误</option>
+            <option value="calculation">计算失误</option>
+            <option value="careless">粗心</option>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <select class="form-select form-select-sm" id="fStatus">
+            <option value="">全部状态</option>
+            <option value="new">新录入</option>
+            <option value="reviewing">复习中</option>
+            <option value="mastered">已掌握</option>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <select class="form-select form-select-sm" id="fPoint">
+            <option value="">全部考点</option>
+          </select>
+        </div>
+        <div class="col-md-2 d-flex">
+          <button class="btn btn-sm btn-outline-primary w-100 me-1" type="submit"><i class="bi bi-search"></i></button>
+          <button class="btn btn-sm btn-outline-secondary" type="button" onclick="resetFilter()"><i class="bi bi-arrow-clockwise"></i></button>
+        </div>
+      </form>
+
+      <!-- 列表 -->
+      <div id="wqList">
+        <div class="empty-state">加载中...</div>
+      </div>
+
+      <!-- 分页 -->
+      <nav class="mt-3"><ul class="pagination pagination-sm justify-content-center" id="pager"></ul></nav>
+    </div>
+  </div>
+</div>
+
+<!-- 详情模态框 -->
+<div class="modal fade" id="detailModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-card-text"></i> 错题详情</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" id="detailBody"></div>
+      <div class="modal-footer">
+        <button class="btn btn-sm btn-success" id="btnMastered" onclick="markMastered()"><i class="bi bi-check2-circle"></i> 标记已掌握</button>
+        <button class="btn btn-sm btn-warning" id="btnReviewing" onclick="markReviewing()"><i class="bi bi-clock"></i> 标记复习中</button>
+        <button class="btn btn-sm btn-danger" id="btnDelete" onclick="delWQ()"><i class="bi bi-trash"></i> 删除</button>
+        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">关闭</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
+<script src="bootstrap-5.3.8-dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/common.js"></script>
+<script>
+if (!Auth.requireLogin()) throw new Error('redirect');
+renderNavbar('wrong-book');
+
+let currentPage = 1, currentTotal = 0, currentWQ = null;
+const pageSize = 5;
+
+// 加载考点下拉
+Api.get('/api/knowledge/tree', null, tree => {
+    const points = [];
+    tree.forEach(s => s.chapters.forEach(c => c.modules.forEach(m => m.points.forEach(p => {
+        points.push({ id: p.id, name: p.name, chapterName: c.name });
+    }))));
+    let opts = '<option value="">全部考点</option>';
+    points.forEach(p => opts += `<option value="${p.id}">[${p.chapterName}] ${p.name}</option>`);
+    $('#fPoint').html(opts);
+});
+
+loadList(1);
+
+function loadList(page) {
+    currentPage = page;
+    const params = { pageNum: page, pageSize };
+    const r = $('#fReason').val(); if (r) params.errorReason = r;
+    const s = $('#fStatus').val(); if (s) params.status = s;
+    const p = $('#fPoint').val(); if (p) params.pointId = p;
+    Api.get('/api/wrong-question/page', params, data => {
+        currentTotal = data.total;
+        renderList(data.list);
+        renderPager();
+    });
+    return false;
+}
+
+function renderList(list) {
+    if (!list.length) {
+        $('#wqList').html('<div class="empty-state"><i class="bi bi-inbox"></i><br>暂无错题<br><a href="wrong-question.html" class="btn btn-sm btn-primary mt-2">去录入</a></div>');
+        return;
+    }
+    let html = '';
+    list.forEach(w => {
+        const pts = w.points.map(p => `<span class="badge bg-secondary">${p.name}</span>`).join(' ');
+        html += `
+        <div class="wq-card border rounded p-3 mb-2" style="cursor:pointer;" onclick="showDetail(${w.id})">
+            <div class="d-flex justify-content-between">
+                <div>
+                    <span class="badge ${statusBadge(w.status)}">${statusLabel(w.status)}</span>
+                    <span class="badge bg-secondary">${reasonLabel(w.errorReason)}</span>
+                    ${w.wrongCount > 1 ? `<span class="badge bg-info text-dark">反复错 ${w.wrongCount}</span>` : ''}
+                </div>
+                <small class="text-muted">${fmtTime(w.createTime)}</small>
+            </div>
+            <div class="stem mt-2">${w.stem}</div>
+            <div class="mt-2">${pts}</div>
+        </div>`;
+    });
+    $('#wqList').html(html);
+}
+
+function renderPager() {
+    const pages = Math.ceil(currentTotal / pageSize);
+    if (pages <= 1) { $('#pager').html(''); return; }
+    let html = '';
+    html += `<li class="page-item ${currentPage<=1?'disabled':''}"><a class="page-link" href="#" onclick="loadList(${currentPage-1});return false;">&laquo;</a></li>`;
+    for (let i = 1; i <= pages; i++) {
+        html += `<li class="page-item ${i===currentPage?'active':''}"><a class="page-link" href="#" onclick="loadList(${i});return false;">${i}</a></li>`;
+    }
+    html += `<li class="page-item ${currentPage>=pages?'disabled':''}"><a class="page-link" href="#" onclick="loadList(${currentPage+1});return false;">&raquo;</a></li>`;
+    $('#pager').html(html);
+}
+
+function resetFilter() {
+    $('#fReason, #fStatus, #fPoint').val('');
+    loadList(1);
+}
+
+function showDetail(id) {
+    // 拿当前列表里的数据（够用，但要补充完整字段）
+    // 直接走分页 API 太麻烦，这里直接从最近一次列表取
+    // 简化：用 list 重新拉取所有错题，然后过滤
+    // 更简单：重新分页拉一下，找对应 id
+    Api.get('/api/wrong-question/page', { pageNum: currentPage, pageSize: 1000 }, data => {
+        currentWQ = data.list.find(x => x.id === id);
+        if (!currentWQ) { alert('未找到'); return; }
+        const pts = currentWQ.points.map(p => `<span class="badge bg-secondary">${p.name}</span>`).join(' ');
+        $('#detailBody').html(`
+            <div class="mb-2">
+                <span class="badge ${statusBadge(currentWQ.status)}">${statusLabel(currentWQ.status)}</span>
+                <span class="badge bg-secondary">${reasonLabel(currentWQ.errorReason)}</span>
+                ${currentWQ.source ? `<span class="badge bg-light text-dark">来源：${currentWQ.source}</span>` : ''}
+                ${currentWQ.wrongCount > 1 ? `<span class="badge bg-info text-dark">反复错 ${currentWQ.wrongCount} 次</span>` : ''}
+            </div>
+            <h6>题干</h6><div class="border p-2 mb-3" style="background:#f8f9fa;">${currentWQ.stem}</div>
+            <div class="row">
+                <div class="col-md-6"><h6>我的答案</h6><div class="border p-2 mb-3 bg-danger bg-opacity-10">${currentWQ.myAnswer || '-'}</div></div>
+                <div class="col-md-6"><h6>正确答案</h6><div class="border p-2 mb-3 bg-success bg-opacity-10">${currentWQ.correctAnswer || '-'}</div></div>
+            </div>
+            <h6>解析</h6><div class="border p-2 mb-3">${currentWQ.analysis || '（无）'}</div>
+            <h6>关联考点</h6><div>${pts || '（无）'}</div>
+        `);
+        new bootstrap.Modal('#detailModal').show();
+    });
+}
+
+function markMastered() { markStatus('mastered'); }
+function markReviewing() { markStatus('reviewing'); }
+function markStatus(status) {
+    if (!currentWQ) return;
+    Api.patch(`/api/wrong-question/${currentWQ.id}/status`, { status }, () => {
+        alert('已更新状态，关联考点掌握度已重算');
+        bootstrap.Modal.getInstance(document.getElementById('detailModal')).hide();
+        loadList(currentPage);
+    });
+}
+
+function delWQ() {
+    if (!currentWQ) return;
+    if (!confirm('确定删除该错题？关联考点的掌握度将重算。')) return;
+    Api.del(`/api/wrong-question/${currentWQ.id}`, () => {
+        alert('删除成功');
+        bootstrap.Modal.getInstance(document.getElementById('detailModal')).hide();
+        loadList(currentPage);
+    });
+}
+</script>
+</body>
+</html>

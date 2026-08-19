@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>知识体系 - 数据结构弱项定位系统</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="bootstrap-5.3.8-dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/common.css" rel="stylesheet">
+  <style>
+    .tree-node { cursor: pointer; padding: 4px 6px; border-radius: 4px; display: flex; align-items: center; justify-content: space-between; }
+    .tree-node:hover { background: #f3f5fa; }
+    .tree-node .node-ops { visibility: hidden; }
+    .tree-node:hover .node-ops { visibility: visible; }
+    .node-ops .btn-icon { padding: 0 4px; border: 0; background: transparent; color: #5a6b80; cursor: pointer; font-size: 0.85rem; }
+    .node-ops .btn-icon:hover { color: #000; }
+    .node-ops .btn-icon.del:hover { color: #b85a65; }
+    .point-item { padding: 8px 12px; border-bottom: 1px solid #eaeef5; }
+    .point-item:hover { background: #f7f9ff; }
+    .point-item .point-ops { visibility: hidden; }
+    .point-item:hover .point-ops { visibility: visible; }
+    .self-slider { width: 100%; }
+  </style>
+</head>
+<body>
+<div id="navSlot"></div>
+
+<div class="container-fluid my-3">
+  <div class="row g-3">
+    <!-- 左侧：层级导航 -->
+    <div class="col-md-3">
+      <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span><i class="bi bi-list-tree"></i> 知识体系</span>
+          <button class="btn btn-sm btn-success" onclick="openEdit('subject', null)"><i class="bi bi-plus"></i> 新增科目</button>
+        </div>
+        <div class="card-body p-2" style="max-height: 70vh; overflow:auto;" id="treeBox">
+          <div class="text-muted text-center py-4">加载中...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 中间：考点列表 -->
+    <div class="col-md-5">
+      <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span id="moduleTitle"><i class="bi bi-collection"></i> 请在左侧选择模块</span>
+          <button class="btn btn-sm btn-success" id="btnAddPoint" style="display:none;" onclick="openEdit('point', null)"><i class="bi bi-plus"></i> 新增考点</button>
+        </div>
+        <div class="card-body p-0" id="pointList">
+          <div class="empty-state">点击左侧模块展开查看考点</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右侧：考点详情 + 自评 -->
+    <div class="col-md-4">
+      <div class="card">
+        <div class="card-header"><i class="bi bi-sliders"></i> 考点详情与自评</div>
+        <div class="card-body" id="pointDetail">
+          <div class="empty-state">请选择考点</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 通用编辑模态框 -->
+<div class="modal fade" id="editModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="editTitle">编辑</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="editForm" onsubmit="return saveEdit()">
+          <input type="hidden" id="f_type">
+          <input type="hidden" id="f_id">
+          <input type="hidden" id="f_parent">
+          <div class="mb-3">
+            <label class="form-label">名称 <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" id="f_name" required maxlength="100">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">描述</label>
+            <textarea class="form-control" id="f_desc" rows="2" maxlength="200" placeholder="一句话简述"></textarea>
+          </div>
+          <div class="mb-3" id="f_contentRow" style="display:none;">
+            <label class="form-label">知识点详细内容</label>
+            <textarea class="form-control" id="f_content" rows="8" maxlength="2000" placeholder="支持多行：定义 / 要点 / 典型例题 / 易错点"></textarea>
+            <div class="form-text small">支持普通文本，换行将在详情页保留，<code>【小标题】</code> 加重显示。</div>
+          </div>
+          <div class="row" id="f_importanceRow" style="display:none;">
+            <div class="col-6 mb-3">
+              <label class="form-label">重要程度</label>
+              <select class="form-select" id="f_importance">
+                <option value="high">high（高）</option>
+                <option value="medium" selected>medium（中）</option>
+                <option value="low">low（低）</option>
+              </select>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">排序</label>
+            <input type="number" class="form-control" id="f_sort" value="0" min="0">
+          </div>
+          <div class="text-end">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+            <button type="submit" class="btn btn-primary"><i class="bi bi-check2"></i> 保存</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
+<script src="bootstrap-5.3.8-dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/common.js"></script>
+<script>
+if (!Auth.requireLogin()) throw new Error('redirect');
+renderNavbar('knowledge');
+
+let treeData = [];
+let currentModule = null;  // { id, name }
+
+Api.get('/api/knowledge/tree', null, data => {
+    treeData = data;
+    renderTree();
+});
+
+// ============================ 树渲染 ============================
+function renderTree() {
+    if (!treeData.length) {
+        $('#treeBox').html('<div class="text-muted text-center py-4">暂无科目，请点击右上角新增</div>');
+        return;
+    }
+    let html = '';
+    treeData.forEach(s => {
+        html += `<div class="tree-node fw-bold text-primary" onclick="toggleNode(this)">
+            <span><i class="bi bi-book"></i> ${esc(s.name)}</span>
+            <span class="node-ops">
+                <button class="btn-icon" title="新增章节" onclick="event.stopPropagation();openEdit('chapter', null, {subjectId:${s.id}})"><i class="bi bi-plus-circle"></i></button>
+                <button class="btn-icon" title="编辑" onclick="event.stopPropagation();openEdit('subject', ${s.id})"><i class="bi bi-pencil"></i></button>
+                <button class="btn-icon del" title="删除" onclick="event.stopPropagation();delNode('subject', ${s.id}, '${esc(s.name)}')"><i class="bi bi-trash"></i></button>
+            </span>
+        </div>`;
+        html += '<div class="ms-3" style="display:none;">';
+        (s.chapters || []).forEach(c => {
+            html += `<div class="tree-node fw-semibold" onclick="toggleNode(this)">
+                <span><i class="bi bi-folder"></i> ${esc(c.name)}</span>
+                <span class="node-ops">
+                    <button class="btn-icon" title="新增模块" onclick="event.stopPropagation();openEdit('module', null, {chapterId:${c.id}})"><i class="bi bi-plus-circle"></i></button>
+                    <button class="btn-icon" title="编辑" onclick="event.stopPropagation();openEdit('chapter', ${c.id})"><i class="bi bi-pencil"></i></button>
+                    <button class="btn-icon del" title="删除" onclick="event.stopPropagation();delNode('chapter', ${c.id}, '${esc(c.name)}')"><i class="bi bi-trash"></i></button>
+                </span>
+            </div>`;
+            html += '<div class="ms-3" style="display:none;">';
+            (c.modules || []).forEach(m => {
+                html += `<div class="tree-node" onclick="loadModule(${m.id}, '${esc(m.name)}')">
+                    <span><i class="bi bi-diagram-3"></i> ${esc(m.name)}</span>
+                    <span class="node-ops">
+                        <button class="btn-icon" title="新增考点" onclick="event.stopPropagation();openEdit('point', null, {moduleId:${m.id}})"><i class="bi bi-plus-circle"></i></button>
+                        <button class="btn-icon" title="编辑" onclick="event.stopPropagation();openEdit('module', ${m.id})"><i class="bi bi-pencil"></i></button>
+                        <button class="btn-icon del" title="删除" onclick="event.stopPropagation();delNode('module', ${m.id}, '${esc(m.name)}')"><i class="bi bi-trash"></i></button>
+                    </span>
+                </div>`;
+            });
+            html += '</div>';
+        });
+        html += '</div>';
+    });
+    $('#treeBox').html(html);
+}
+
+function toggleNode(el) { $(el).next().slideToggle(); }
+function esc(s){ return String(s==null?'':s).replace(/'/g,"\\'").replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ============================ 加载模块/考点 ============================
+function loadModule(moduleId, moduleName) {
+    currentModule = { id: moduleId, name: moduleName };
+    $('#moduleTitle').html(`<i class="bi bi-collection"></i> ${esc(moduleName)}`);
+    $('#btnAddPoint').show();
+    refreshPoints();
+}
+
+function refreshPoints() {
+    if (!currentModule) return;
+    Api.get('/api/knowledge/points', { moduleId: currentModule.id }, points => {
+        if (!points.length) {
+            $('#pointList').html('<div class="empty-state">该模块暂无考点，点右上角新增</div>');
+            return;
+        }
+        Api.get('/api/mastery/list', null, masteryList => {
+            const map = {};
+            masteryList.forEach(m => map[m.knowledgePointId] = m);
+            let html = '';
+            points.forEach(p => {
+                const m = map[p.id] || { selfScore: 50, wrongCount: 0, finalScore: 50, level: 'weak' };
+                html += `
+                <div class="point-item d-flex justify-content-between align-items-center" onclick="loadPoint(${p.id})" style="cursor:pointer;">
+                    <div>
+                        <div class="fw-semibold">${esc(p.name)}
+                            <span class="badge badge-importance-${p.importance} ms-1">${p.importance}</span>
+                        </div>
+                        <div class="text-muted small">${esc(p.description) || ''}</div>
+                    </div>
+                    <div class="d-flex align-items-center">
+                        <div class="text-end me-2">
+                            <div class="small">最终分</div>
+                            <div class="fw-bold ${levelColor(m.level)}">${Number(m.finalScore).toFixed(1)}</div>
+                        </div>
+                        <span class="point-ops">
+                            <button class="btn-icon" title="编辑" onclick="event.stopPropagation();openEdit('point', ${p.id})"><i class="bi bi-pencil"></i></button>
+                            <button class="btn-icon del" title="删除" onclick="event.stopPropagation();delNode('point', ${p.id}, '${esc(p.name)}')"><i class="bi bi-trash"></i></button>
+                        </span>
+                    </div>
+                </div>`;
+            });
+            $('#pointList').html(html);
+        });
+    });
+}
+
+function levelColor(level){
+    return { weak:'text-danger', normal:'text-warning', good:'text-success' }[level] || 'text-secondary';
+}
+
+function loadPoint(pointId) {
+    Api.get('/api/knowledge/point/' + pointId, null, p => {
+        Api.get('/api/mastery/get', { pointId }, m => {
+            const self = Number(m.selfScore);
+            const final = Number(m.finalScore);
+            const finalClass = final < 60 ? 'score-weak' : (final > 80 ? 'score-good' : 'score-normal');
+            const contentHtml = p.content
+                ? `<div class="card mb-3"><div class="card-header py-2"><i class="bi bi-journal-text"></i> 知识点详细内容</div><div class="card-body point-content">${formatContent(p.content)}</div></div>`
+                : '<div class="text-muted small mb-3"><i class="bi bi-info-circle"></i> 暂无详细内容，可点击下方"编辑考点"补充</div>';
+            $('#pointDetail').html(`
+                <div class="d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0">${esc(p.name)}</h6>
+                    <button class="btn btn-sm btn-outline-secondary" onclick="openEdit('point', ${p.id})"><i class="bi bi-pencil"></i> 编辑</button>
+                </div>
+                <div class="text-muted small mb-2">${esc(p.description) || '暂无说明'}</div>
+                <span class="badge badge-importance-${p.importance} mb-2">重要程度：${p.importance}</span>
+                ${contentHtml}
+                <hr>
+                <div class="d-flex justify-content-between mb-1">
+                    <span>当前自评</span><b>${self.toFixed(1)} 分</b>
+                </div>
+                <input type="range" min="0" max="100" step="1" value="${self}" class="self-slider"
+                       oninput="$('#selfVal').text(this.value)" id="selfSlider">
+                <div class="text-center text-primary mb-3"><span id="selfVal" class="fs-4 fw-bold">${self}</span> 分</div>
+                <button class="btn btn-primary w-100 mb-3" onclick="saveSelfEval(${pointId})">
+                    <i class="bi bi-check2-circle"></i> 提交自评
+                </button>
+                <div class="card bg-light">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between"><span>有效错题数</span><b>${m.wrongCount}</b></div>
+                        <div class="d-flex justify-content-between"><span>错题得分</span><b>${Number(m.wrongScore).toFixed(1)}</b></div>
+                        <div class="d-flex justify-content-between"><span class="fw-bold">最终掌握度</span>
+                            <b class="${finalClass} fs-5">${final.toFixed(1)} 分</b>
+                        </div>
+                        <div class="text-center mt-2">
+                            <span class="badge ${levelBadge(m.level)} fs-6">${levelLabel(m.level)}</span>
+                        </div>
+                        <div class="text-muted small text-center mt-2">
+                            算法：错题<3 → 自评×0.7+错题×0.3；错题≥3 → 自评×0.3+错题×0.7
+                        </div>
+                    </div>
+                </div>
+            `);
+        });
+    });
+}
+
+// 格式化知识点内容：保留换行；【...】标记加粗着色；`code` 包裹代码
+function formatContent(text) {
+    if (!text) return '';
+    // 先 HTML 转义
+    let s = esc(text);
+    // 把字面 \n 替换为真换行
+    s = s.replace(/\\n/g, '\n');
+    // 分行处理
+    const lines = s.split('\n');
+    let html = '';
+    lines.forEach(line => {
+        const t = line.trim();
+        if (!t) { html += '<br>'; return; }
+        // 【小标题】开头的行加粗着色
+        const m = t.match(/^(【[^】]+】)(.*)$/);
+        if (m) {
+            html += `<div class="fw-bold text-primary mt-2">${m[1]}<span class="text-dark fw-normal">${m[2]}</span></div>`;
+        } else {
+            html += `<div>${t}</div>`;
+        }
+    });
+    return html;
+}
+
+function saveSelfEval(pointId) {
+    const selfScore = Number($('#selfSlider').val());
+    Api.post('/api/mastery/self-eval', { pointId, selfScore }, () => {
+        alert('自评已提交，掌握度已重算');
+        loadPoint(pointId);
+        refreshPoints();
+    });
+}
+
+// ============================ 增删改查 ============================
+const TYPE_LABEL = { subject:'科目', chapter:'章节', module:'模块', point:'考点' };
+const TYPE_API  = { subject:'subjects', chapter:'chapters', module:'modules', point:'points' };
+
+// type: subject/chapter/module/point; id: null=新增; parent: { subjectId/chapterId/moduleId }
+function openEdit(type, id, parent) {
+    $('#f_type').val(type);
+    $('#f_id').val(id || '');
+    $('#f_parent').val(JSON.stringify(parent || {}));
+    $('#f_importanceRow').hide();
+    $('#f_contentRow').hide();
+    if (id) {
+        // 编辑：先取详情
+        const path = '/api/knowledge/' + (type === 'point' ? 'point/' + id
+                    : type === 'subject' ? 'subjects'      // 列表，前端筛
+                    : type === 'chapter' ? 'chapters'
+                    : 'modules');
+        // 直接从 treeData / currentModule 取
+        const data = findNodeFromTree(type, id);
+        fillForm(type, data, parent);
+    } else {
+        fillForm(type, null, parent);
+    }
+    $('#editTitle').text((id ? '编辑' : '新增') + TYPE_LABEL[type]);
+    new bootstrap.Modal('#editModal').show();
+}
+
+function findNodeFromTree(type, id) {
+    id = Number(id);
+    if (type === 'subject') {
+        return treeData.find(s => s.id === id) || null;
+    }
+    for (const s of treeData) {
+        if (type === 'chapter') {
+            const c = (s.chapters || []).find(c => c.id === id);
+            if (c) return c;
+        } else {
+            for (const c of (s.chapters || [])) {
+                if (type === 'module') {
+                    const m = (c.modules || []).find(m => m.id === id);
+                    if (m) return m;
+                } else if (type === 'point') {
+                    for (const m of (c.modules || [])) {
+                        const p = (m.points || []).find(p => p.id === id);
+                        if (p) return p;
+                    }
+                }
+            }
+        }
+    }
+    return null;
+}
+
+function fillForm(type, data, parent) {
+    $('#f_name').val(data ? data.name : '');
+    $('#f_desc').val(data ? data.description || '' : '');
+    $('#f_content').val(data ? data.content || '' : '');
+    $('#f_sort').val(data ? data.sort : 0);
+    if (type === 'point') {
+        $('#f_importanceRow').show();
+        $('#f_contentRow').show();
+        $('#f_importance').val(data ? data.importance : 'medium');
+    } else {
+        $('#f_importanceRow').hide();
+        $('#f_contentRow').hide();
+    }
+    // 新增时，从 parent 推断
+    if (!data && parent) {
+        // 排序：放最末
+        $('#f_sort').val(0);
+    }
+}
+
+function saveEdit() {
+    const type = $('#f_type').val();
+    const id = $('#f_id').val();
+    const parent = JSON.parse($('#f_parent').val() || '{}');
+    const body = {
+        name: $('#f_name').val().trim(),
+        description: $('#f_desc').val().trim(),
+        sort: parseInt($('#f_sort').val() || '0', 10)
+    };
+    if (type === 'point') {
+        body.importance = $('#f_importance').val();
+        body.content = $('#f_content').val();
+    }
+    if (!id) {
+        // 新增带上父 id
+        if (type === 'chapter') body.subjectId = parent.subjectId;
+        if (type === 'module')  body.chapterId = parent.chapterId;
+        if (type === 'point')   body.moduleId  = parent.moduleId;
+    }
+    const apiPath = '/api/knowledge/' + TYPE_API[type];
+    const done = (msg) => {
+        alert(msg);
+        bootstrap.Modal.getInstance(document.getElementById('editModal')).hide();
+        reloadTree();
+    };
+    if (id) {
+        Api.put(`${apiPath}/${id}`, body, () => done('修改成功'));
+    } else {
+        Api.post(apiPath, body, () => done('新增成功'));
+    }
+    return false;
+}
+
+function delNode(type, id, name) {
+    if (!confirm(`确定删除${TYPE_LABEL[type]}「${name}」？\n该操作会级联删除其下所有子项（章节/模块/考点/掌握度/错题关联），不可恢复。`)) return;
+    const apiPath = '/api/knowledge/' + TYPE_API[type];
+    Api.del(`${apiPath}/${id}`, () => {
+        alert('删除成功');
+        // 如果删的是当前模块的考点，刷新右侧
+        if (type === 'point' && currentModule) {
+            $('#pointDetail').html('<div class="empty-state">请选择考点</div>');
+        }
+        if (type === 'module' && currentModule && currentModule.id === id) {
+            currentModule = null;
+            $('#moduleTitle').html('<i class="bi bi-collection"></i> 请在左侧选择模块');
+            $('#btnAddPoint').hide();
+            $('#pointList').html('<div class="empty-state">点击左侧模块展开查看考点</div>');
+        }
+        reloadTree();
+    });
+}
+
+function reloadTree() {
+    Api.get('/api/knowledge/tree', null, data => {
+        treeData = data;
+        renderTree();
+        // 如果当前选中模块仍存在，刷新考点列表
+        if (currentModule) {
+            const stillExists = findNodeFromTree('module', currentModule.id);
+            if (stillExists) {
+                refreshPoints();
+            } else {
+                currentModule = null;
+                $('#moduleTitle').html('<i class="bi bi-collection"></i> 请在左侧选择模块');
+                $('#btnAddPoint').hide();
+                $('#pointList').html('<div class="empty-state">点击左侧模块展开查看考点</div>');
+            }
+        }
+    });
+}
+</script>
+</body>
+</html>

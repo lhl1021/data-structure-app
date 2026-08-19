@@ -1,0 +1,378 @@
+/* =====================================================================
+   公共样式 - 数据结构弱项定位系统
+   浅色调 + 柔和过渡渐变（莫兰迪雾感）
+   ===================================================================== */
+
+:root {
+    /* 主色：浅靛蓝 → 浅紫 柔和过渡 */
+    --brand-1: #8da5e8;
+    --brand-2: #b5a3d9;
+    --brand-3: #d4b8d8;
+    --brand-grad: linear-gradient(135deg, #8da5e8 0%, #b5a3d9 50%, #d4b8d8 100%);
+    --brand-grad-soft: linear-gradient(135deg, rgba(141,165,232,0.12) 0%, rgba(181,163,217,0.12) 100%);
+
+    --bg-page: #f7f8fc;
+    --bg-card: #ffffff;
+    --bg-soft: #f3f5fa;
+
+    --text-main: #3a4a5e;
+    --text-sub: #5a6b80;
+    --text-muted: #9aa5b8;
+
+    --border-soft: #eaeef5;
+    --border-line: #e3e8f2;
+
+    /* 柔和分数色（粉/橙/薄荷） */
+    --c-weak: #e8808a;
+    --c-normal: #f0a76b;
+    --c-good: #6cb88f;
+
+    /* 柔和阴影 */
+    --shadow-sm: 0 2px 10px rgba(106, 122, 167, 0.05);
+    --shadow-md: 0 6px 20px rgba(106, 122, 167, 0.08);
+    --shadow-lg: 0 10px 30px rgba(106, 122, 167, 0.12);
+}
+
+* { box-sizing: border-box; }
+
+body {
+    background:
+        radial-gradient(circle at 10% 0%, rgba(141,165,232,0.08) 0%, transparent 40%),
+        radial-gradient(circle at 90% 100%, rgba(181,163,217,0.08) 0%, transparent 40%),
+        var(--bg-page);
+    font-family: 'Microsoft YaHei', 'Segoe UI', -apple-system, sans-serif;
+    font-size: 14px;
+    color: var(--text-main);
+    line-height: 1.65;
+    min-height: 100vh;
+}
+
+/* ===================== 导航栏（黑白） ===================== */
+.navbar {
+    background: #ffffff !important;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 1px 0 #eaeef5, 0 2px 12px rgba(0, 0, 0, 0.04);
+    padding: 0.55rem 1.2rem;
+    border-bottom: 0;
+}
+.navbar-brand {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #000 !important;
+    letter-spacing: 0.5px;
+    background: none !important;
+    -webkit-text-fill-color: #000 !important;
+}
+.navbar .nav-link {
+    color: #2c3e50 !important;
+    font-weight: 500;
+    padding: 0.45rem 0.95rem !important;
+    border-radius: 10px;
+    margin: 0 2px;
+    transition: all 0.22s ease;
+}
+.navbar .nav-link:hover {
+    color: #000 !important;
+    background: #f3f5fa;
+}
+.navbar .nav-link.active {
+    color: #fff !important;
+    background: #000;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+/* ===================== 卡片 ===================== */
+.card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: 16px;
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+    transition: box-shadow 0.28s ease, transform 0.28s ease;
+}
+.card:hover { box-shadow: var(--shadow-md); }
+
+.card-header {
+    background: linear-gradient(135deg, #fbfcfe 0%, #f5f7fc 100%);
+    border-bottom: 1px solid var(--border-soft);
+    font-weight: 600;
+    color: var(--text-main);
+    padding: 0.85rem 1.25rem;
+    font-size: 0.95rem;
+}
+.card-header i { color: var(--brand-1); margin-right: 6px; }
+.card-body { padding: 1.25rem; }
+
+/* ===================== 按钮 ===================== */
+.btn {
+    border-radius: 10px;
+    font-weight: 500;
+    padding: 0.5rem 1.15rem;
+    transition: all 0.22s ease;
+    border: 0;
+}
+.btn-primary {
+    background: var(--brand-grad);
+    box-shadow: 0 4px 14px rgba(141, 165, 232, 0.28);
+}
+.btn-primary:hover {
+    background: linear-gradient(135deg, #7a96df 0%, #a592d0 50%, #c5a7d3 100%);
+    box-shadow: 0 6px 18px rgba(141, 165, 232, 0.38);
+    transform: translateY(-1px);
+}
+.btn-outline-primary {
+    color: var(--brand-1);
+    background: #fff;
+    border: 1px solid var(--brand-1);
+}
+.btn-outline-primary:hover {
+    color: #fff;
+    background: var(--brand-grad);
+    border-color: transparent;
+}
+.btn-success {
+    background: linear-gradient(135deg, #6cb88f 0%, #84c9a3 100%);
+    box-shadow: 0 4px 12px rgba(108, 184, 143, 0.25);
+}
+.btn-success:hover { background: linear-gradient(135deg, #5daa7e 0%, #74bb95 100%); }
+.btn-secondary {
+    background: #f1f3f8;
+    color: var(--text-sub);
+    border: 1px solid var(--border-line);
+}
+.btn-secondary:hover { background: #e7ebf3; color: var(--text-main); }
+
+/* ===================== 表单 ===================== */
+.form-control, .form-select {
+    border-radius: 10px;
+    border: 1px solid var(--border-line);
+    background: #fbfcfe;
+    padding: 0.55rem 0.9rem;
+    color: var(--text-main);
+    transition: all 0.2s ease;
+}
+.form-control::placeholder { color: #b8c0cf; }
+.form-control:focus, .form-select:focus {
+    border-color: var(--brand-1);
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(141, 165, 232, 0.16);
+}
+.input-group-text {
+    background: var(--bg-soft);
+    border: 1px solid var(--border-line);
+    color: var(--brand-1);
+    border-radius: 10px 0 0 10px;
+}
+
+/* ===================== 表格 ===================== */
+.table > :not(caption) > * > * { padding: 0.75rem 0.65rem; vertical-align: middle; }
+.table thead th {
+    background: linear-gradient(135deg, #f8fafd 0%, #eef2fa 100%);
+    font-weight: 600;
+    color: var(--text-sub);
+    border-bottom: 1px solid var(--border-line);
+    border-top: 0;
+}
+.table tbody tr {
+    transition: background 0.18s;
+    border-color: var(--border-soft);
+}
+.table tbody tr:hover { background: #f7f9ff; }
+
+/* ===================== 分数显示 ===================== */
+.score-large { font-size: 2.8rem; font-weight: 700; line-height: 1; }
+.score-weak   { color: var(--c-weak); }
+.score-normal { color: var(--c-normal); }
+.score-good   { color: var(--c-good); }
+
+/* ===================== 进度条（柔和过渡色） ===================== */
+.progress {
+    height: 16px;
+    border-radius: 10px;
+    background: #eef1f7;
+    overflow: hidden;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.04);
+}
+.progress-bar {
+    background: linear-gradient(90deg, #8da5e8 0%, #b5a3d9 100%);
+    transition: width 0.7s ease;
+    border-radius: 10px;
+}
+.progress-bar.bg-success { background: linear-gradient(90deg, #6cb88f 0%, #a8d8be 100%) !important; }
+.progress-bar.bg-warning { background: linear-gradient(90deg, #f0a76b 0%, #f5c99a 100%) !important; }
+.progress-bar.bg-danger  { background: linear-gradient(90deg, #e8808a 0%, #f0a3ab 100%) !important; }
+
+/* ===================== 热力图色块（柔和过渡） ===================== */
+.heat-cell {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 42px;
+    border-radius: 9px;
+    color: #fff;
+    font-weight: 600;
+    font-size: 0.85rem;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+    cursor: default;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.12);
+}
+.heat-cell:hover {
+    transform: scale(1.08);
+    box-shadow: 0 4px 14px rgba(106, 122, 167, 0.2);
+    z-index: 1;
+}
+/* 分数级别过渡：弱→normal→good */
+.heat-weak-1   { background: linear-gradient(135deg, #f5b3ba 0%, #f0a0a8 100%); }
+.heat-weak-2   { background: linear-gradient(135deg, #ee8e98 0%, #e87a85 100%); }
+.heat-normal-1 { background: linear-gradient(135deg, #f5c79c 0%, #f0b483 100%); }
+.heat-normal-2 { background: linear-gradient(135deg, #f0a76b 0%, #e89553 100%); }
+.heat-good-1   { background: linear-gradient(135deg, #a8d8be 0%, #8ccba8 100%); }
+.heat-good-2   { background: linear-gradient(135deg, #6cb88f 0%, #5aa87e 100%); }
+
+/* ===================== 章节卡 ===================== */
+.chapter-card { transition: transform 0.22s ease, box-shadow 0.22s ease; }
+.chapter-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-lg);
+}
+
+/* ===================== 自评滑块 ===================== */
+input[type="range"] {
+    accent-color: var(--brand-1);
+    height: 8px;
+}
+
+/* ===================== 错题卡（左侧色条柔和过渡） ===================== */
+.wq-card .stem { line-height: 1.8; }
+.wq-card {
+    transition: all 0.22s ease;
+    border-left: 4px solid;
+    border-image: linear-gradient(180deg, #8da5e8 0%, #b5a3d9 100%) 1;
+    background: linear-gradient(135deg, #ffffff 0%, #fafbfd 100%);
+}
+.wq-card.status-mastered {
+    border-image: linear-gradient(180deg, #6cb88f 0%, #a8d8be 100%) 1;
+}
+.wq-card.status-reviewing {
+    border-image: linear-gradient(180deg, #f0a76b 0%, #f5c99a 100%) 1;
+}
+
+/* ===================== 弱项清单排名图标 ===================== */
+.rank-num {
+    display: inline-flex;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #8da5e8 0%, #b5a3d9 100%);
+    color: #fff;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    box-shadow: 0 3px 8px rgba(106, 122, 167, 0.18);
+}
+.rank-1 { background: linear-gradient(135deg, #e8808a 0%, #f0a3ab 100%); }
+.rank-2 { background: linear-gradient(135deg, #f0a76b 0%, #f5c99a 100%); }
+.rank-3 { background: linear-gradient(135deg, #f5c79c 0%, #fad4a8 100%); color: var(--text-main); }
+
+/* ===================== 徽章（浅 80% 强度，深色文字） ===================== */
+.badge { padding: 0.4em 0.75em; font-weight: 500; border-radius: 7px; }
+.badge-importance-high   { background: #f0c2c8; color: #b85a65; }
+.badge-importance-medium { background: #f6d4b5; color: #b8743a; }
+.badge-importance-low    { background: #c5ccda; color: #5e6b80; }
+
+/* level 徽章 */
+.badge-level-weak   { background: #f0c2c8; color: #b85a65; }
+.badge-level-normal { background: #f6d4b5; color: #b8743a; }
+.badge-level-good   { background: #c6e3d3; color: #4e8a6b; }
+
+/* 默认浅色徽章（bg-light 等） */
+.badge.bg-light { color: #5a6b80 !important; }
+
+/* 覆盖 Bootstrap 自带 badge bg-*，统一浅 80% 强度 + 深色文字 */
+.badge.bg-danger       { background: #f0c2c8 !important; color: #b85a65 !important; }
+.badge.bg-warning       { background: #f6d4b5 !important; color: #b8743a !important; }
+.badge.bg-success       { background: #c6e3d3 !important; color: #4e8a6b !important; }
+.badge.bg-secondary     { background: #c5ccda !important; color: #5e6b80 !important; }
+.badge.bg-info          { background: #cfe3f0 !important; color: #3a6e9a !important; }
+.badge.bg-primary       { background: #c5d3f0 !important; color: #4a5e8a !important; }
+
+/* ===================== loading 蒙层 ===================== */
+.loading-mask {
+    position: fixed;
+    inset: 0;
+    background: rgba(247, 248, 252, 0.7);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+}
+
+/* ===================== 空状态 ===================== */
+.empty-state {
+    text-align: center;
+    padding: 55px 20px;
+    color: var(--text-muted);
+    font-size: 0.95rem;
+}
+.empty-state i {
+    font-size: 2.6rem;
+    opacity: 0.45;
+    display: block;
+    margin-bottom: 12px;
+    background: var(--brand-grad);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    opacity: 0.7;
+}
+
+/* ===================== 分页 ===================== */
+.pagination .page-link {
+    color: var(--brand-1);
+    border: 1px solid var(--border-line);
+    padding: 0.4rem 0.9rem;
+    border-radius: 8px;
+    margin: 0 3px;
+    background: #fff;
+    transition: all 0.18s;
+}
+.pagination .page-link:hover {
+    background: var(--brand-grad-soft);
+    color: var(--brand-1);
+    border-color: var(--brand-1);
+}
+.pagination .page-item.active .page-link {
+    background: var(--brand-grad);
+    border-color: transparent;
+    color: #fff;
+    box-shadow: 0 3px 10px rgba(141, 165, 232, 0.3);
+}
+.pagination .page-item.disabled .page-link {
+    color: var(--text-muted);
+    background: #f7f8fc;
+}
+
+/* ===================== 滚动条美化 ===================== */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, #c5cfe0 0%, #d5c5e0 100%);
+    border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--brand-1); }
+
+/* ===================== 树节点 / 列表项 hover ===================== */
+.tree-node, .point-item { transition: background 0.18s ease; }
+.list-group-item { border-color: var(--border-soft); transition: background 0.18s; }
+.list-group-item:hover { background: #f7f9ff; }
+
+/* ===================== 渐入动画 ===================== */
+@keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+.card, .chapter-card, .wq-card { animation: fadeInUp 0.45s ease-out; }

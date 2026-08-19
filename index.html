@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>数据结构弱项定位系统</title>
+</head>
+<body>
+  <script>
+    // 简单根入口：已登录跳看板，未登录跳登录
+    location.href = (localStorage.getItem('x-token')) ? 'dashboard.html' : 'login.html';
+  </script>
+</body>
+</html>

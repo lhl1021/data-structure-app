@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>弱项分析 - 数据结构弱项定位系统</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="bootstrap-5.3.8-dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/common.css" rel="stylesheet">
+</head>
+<body>
+<div id="navSlot"></div>
+
+<div class="container my-4">
+  <div class="row g-3 mb-3">
+    <!-- 章节错题数排行 -->
+    <div class="col-md-6">
+      <div class="card h-100">
+        <div class="card-header"><i class="bi bi-bar-chart-line"></i> 章节错题数排行</div>
+        <div class="card-body"><div id="chapterRankChart" style="height:280px;"></div></div>
+      </div>
+    </div>
+    <!-- 错误原因分布 -->
+    <div class="col-md-6">
+      <div class="card h-100">
+        <div class="card-header"><i class="bi bi-pie-chart"></i> 错误原因分布</div>
+        <div class="card-body"><div id="reasonPieChart" style="height:280px;"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 热力图 -->
+  <div class="card mb-3">
+    <div class="card-header"><i class="bi bi-grid-3x3"></i> 考点掌握度热力图（颜色越红表示越薄弱）</div>
+    <div class="card-body" id="heatmapBody">
+      <div class="empty-state">加载中...</div>
+    </div>
+  </div>
+
+  <!-- 弱项清单 -->
+  <div class="card">
+    <div class="card-header"><i class="bi bi-list-ol"></i> 弱项清单（按最终掌握度升序）</div>
+    <div class="card-body p-0">
+      <table class="table table-hover mb-0">
+        <thead><tr>
+          <th>#</th><th>考点</th><th>章节</th><th>模块</th>
+          <th>自评</th><th>错题数</th><th>最终分</th><th>等级</th><th>关联错题</th>
+        </tr></thead>
+        <tbody id="weakTbody"><tr><td colspan="9" class="empty-state">加载中...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
+<script src="bootstrap-5.3.8-dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<script src="js/common.js"></script>
+<script>
+if (!Auth.requireLogin()) throw new Error('redirect');
+renderNavbar('analysis');
+
+// 拉取所有数据并行
+Promise.all([
+    fetch(API_BASE + '/api/analysis/chapter-wrong-rank', { headers: { 'X-Token': Auth.getToken() } }).then(r => r.json()),
+    fetch(API_BASE + '/api/analysis/reason-distribution', { headers: { 'X-Token': Auth.getToken() } }).then(r => r.json()),
+    fetch(API_BASE + '/api/analysis/heatmap',             { headers: { 'X-Token': Auth.getToken() } }).then(r => r.json()),
+    fetch(API_BASE + '/api/analysis/weak-list',            { headers: { 'X-Token': Auth.getToken() } }).then(r => r.json())
+]).then(([rankRes, reasonRes, heatRes, weakRes]) => {
+    if (rankRes.code !== 200) throw new Error(rankRes.message);
+    renderChapterRank(rankRes.data);
+    renderReasonPie(reasonRes.data);
+    renderHeatmap(heatRes.data);
+    renderWeakList(weakRes.data);
+}).catch(err => alert('加载失败：' + err.message));
+
+// ---------- 章节错题数排行 ----------
+function renderChapterRank(data) {
+    const chart = echarts.init(document.getElementById('chapterRankChart'));
+    chart.setOption({
+        tooltip: { trigger: 'axis' },
+        grid: { left: 60, right: 20, top: 20, bottom: 60 },
+        xAxis: { type: 'category', data: data.map(d => d.chapterName), axisLabel: { rotate: 35, interval: 0 } },
+        yAxis: { type: 'value', name: '错题数' },
+        series: [{
+            type: 'bar',
+            data: data.map(d => d.wrongCount),
+            itemStyle: { color: '#e8808a' },
+            label: { show: true, position: 'top' }
+        }]
+    });
+    window.addEventListener('resize', () => chart.resize());
+}
+
+// ---------- 错误原因饼图 ----------
+function renderReasonPie(data) {
+    const chart = echarts.init(document.getElementById('reasonPieChart'));
+    const colors = { concept:'#e8808a', thinking:'#f0a76b', calculation:'#8da5e8', careless:'#9aa5b8' };
+    chart.setOption({
+        tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
+        legend: { bottom: 0 },
+        series: [{
+            type: 'pie',
+            radius: ['40%', '70%'],
+            data: data.map(d => ({ name: d.label, value: d.count, itemStyle: { color: colors[d.reason] } })),
+            label: { formatter: '{b}\n{d}%' }
+        }]
+    });
+    window.addEventListener('resize', () => chart.resize());
+}
+
+// ---------- 热力图 ----------
+function renderHeatmap(data) {
+    if (!data.length) {
+        $('#heatmapBody').html('<div class="empty-state">暂无数据</div>');
+        return;
+    }
+    let html = '';
+    data.forEach(ch => {
+        html += `
+        <div class="chapter-card border rounded p-3 mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="mb-0">${ch.chapterName}</h6>
+                <span class="badge ${levelBadge(scoreToLevel(ch.chapterScore))}">章节掌握度 ${Number(ch.chapterScore).toFixed(1)}</span>
+            </div>
+            <div>`;
+        ch.modules.forEach(m => {
+            html += `
+                <div class="mb-2">
+                    <div class="small text-muted mb-1">${m.moduleName} <span class="badge bg-light text-dark">模块掌握度 ${Number(m.moduleScore).toFixed(1)}</span></div>
+                    <div class="row g-1">`;
+            m.points.forEach(p => {
+                const score = Number(p.score);
+                const bg = scoreToColor(score);
+                html += `<div class="col-md-2 col-sm-3 col-4">
+                    <div class="heat-cell" style="background:${bg}" title="${p.pointName}: ${score}">
+                        ${p.pointName}<br><span style="font-size:0.75rem;">${score}</span>
+                    </div>
+                </div>`;
+            });
+            html += `</div></div>`;
+        });
+        html += `</div></div>`;
+    });
+    $('#heatmapBody').html(html);
+}
+
+function scoreToColor(s) {
+    // 柔和过渡：粉红（弱）→ 橙黄（中）→ 薄荷绿（强）
+    // 控制点：0=#e8808a, 60=#f0a76b, 80=#f5c79c, 100=#a8d8be
+    const stops = [
+        { v: 0,   c: [232, 128, 138] },  // 粉红（弱）
+        { v: 60,  c: [240, 167, 107] },  // 橙（弱→中）
+        { v: 80,  c: [245, 199, 156] },  // 浅橙黄（中→强）
+        { v: 100, c: [168, 216, 190] }   // 浅薄荷（强）
+    ];
+    if (s <= 0)   return `rgb(${stops[0].c.join(',')})`;
+    if (s >= 100) return `rgb(${stops[3].c.join(',')})`;
+    // 找到 s 所在区间
+    let i = 0;
+    while (i < stops.length - 1 && s > stops[i + 1].v) i++;
+    const a = stops[i], b = stops[i + 1];
+    const t = (s - a.v) / (b.v - a.v);
+    const c = a.c.map((x, k) => Math.round(x + (b.c[k] - x) * t));
+    return `rgb(${c.join(',')})`;
+}
+function scoreToLevel(s) {
+    if (s < 60) return 'weak';
+    if (s > 80) return 'good';
+    return 'normal';
+}
+
+// ---------- 弱项清单 ----------
+function renderWeakList(data) {
+    if (!data.length) {
+        $('#weakTbody').html('<tr><td colspan="9" class="empty-state">暂无数据，<a href="wrong-question.html">去录入错题</a> 或 <a href="knowledge.html">去自评</a></td></tr>');
+        return;
+    }
+    let html = '';
+    data.forEach((w, i) => {
+        const wqList = w.wrongQuestions || [];
+        const wqHtml = wqList.length
+            ? wqList.map(q => `<span class="badge bg-secondary me-1" onclick="goWQ(${q.id})" style="cursor:pointer;">#${q.id} ${q.stem.substring(0, 12)}...</span>`).join(' ')
+            : '<span class="text-muted small">无未掌握错题</span>';
+        html += `<tr>
+            <td><span class="rank-num ${i<3?'rank-'+(i+1):''}">${i+1}</span></td>
+            <td>${w.pointName}</td>
+            <td>${w.chapterName}</td>
+            <td>${w.moduleName}</td>
+            <td>${fmtScore(w.selfScore, '')}</td>
+            <td>${w.wrongCount}</td>
+            <td class="fw-bold ${levelColor(w.level)}">${fmtScore(w.finalScore, '')}</td>
+            <td><span class="badge ${levelBadge(w.level)}">${levelLabel(w.level)}</span></td>
+            <td>${wqHtml}</td>
+        </tr>`;
+    });
+    $('#weakTbody').html(html);
+}
+
+function levelColor(level){
+    return { weak:'text-danger', normal:'text-warning', good:'text-success' }[level] || 'text-secondary';
+}
+
+function goWQ(id) {
+    location.href = 'wrong-book.html';
+    // 错题本页支持从 URL 参数定位
+}
+</script>
+</body>
+</html>
